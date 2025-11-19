@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Gem Clicker</title>
+  <style>
+    :root{--bg:#071027;--card:#0b1220;--accent:#7dd3fc;--muted:#9ca3af;--glass:rgba(255,255,255,0.03)}
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#020417 0%, #071122 100%);color:#e6eef6}
+    .container{max-width:1100px;margin:18px auto;padding:18px;display:grid;grid-template-columns:360px 1fr;gap:18px}
+    .card{background:var(--card);border-radius:12px;padding:14px;box-shadow:0 6px 24px rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.03)}
+    header h1{margin:0;font-size:20px}
+    .center{display:flex;flex-direction:column;align-items:center;justify-content:center}
+    .big-counter{background:var(--glass);padding:16px;border-radius:10px;text-align:center;position:relative}
+    .big-counter .value{font-size:34px;font-weight:700}
+    .meta{display:flex;gap:10px;justify-content:space-between;margin-top:6px}
+    .meta .item{font-size:13px;color:var(--muted)}
+    .gem{width:220px;height:220px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#aee7ff 0,#6fd6ff 18%,#3db7ff 40%,#1e8fe0 70%,#0c4a9c 100%);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 10px 40px rgba(15,90,190,0.28), inset 0 -8px 30px rgba(0,0,0,0.25);border:6px solid rgba(255,255,255,0.06)}
+    .gem.ruby{background:radial-gradient(circle at 30% 30%,#ffd7d7 0,#ffb3b3 18%,#ff7f7f 40%,#d94b4b 70%,#8b1e1e 100%)}
+    .gem:active{transform:scale(0.98)}
+    .click-text{margin-top:8px;font-weight:600}
+    .upgrades-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:8px}
+    .upgrade{background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.02);cursor:pointer;position:relative}
+    .upgrade.disabled{opacity:0.5;cursor:not-allowed}
+    .upgrade .title{font-weight:700;font-size:14px}
+    .upgrade .cost{font-size:13px;color:var(--muted)}
+    .hover-tip{position:absolute;left:50%;transform:translateX(-50%);bottom:110%;background:#021124;color:#cfefff;padding:8px;border-radius:6px;white-space:nowrap;font-size:13px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 8px 20px rgba(2,6,23,0.6);display:none}
+    .upgrade:hover .hover-tip{display:block}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    .btn{padding:8px 12px;border-radius:8px;background:linear-gradient(180deg,var(--accent),#38bdf8);color:#042028;font-weight:700;border:none;cursor:pointer}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+    .small{padding:6px 8px;font-size:13px}
+    .row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,0.02)}
+    .muted{color:var(--muted);font-size:13px}
+    footer{margin-top:12px;color:var(--muted);font-size:13px}
+    @media (max-width:900px){.container{grid-template-columns:1fr}.gem{width:180px;height:180px}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <header class="center">
+        <h1>Gem Clicker — Big Bang Edition (Fixed)</h1>
+        <div class="muted" style="margin-top:6px">Click the gem to collect gems. Rebirth / Prestige / Ascend with batch options. Big Bang available at high Ascends.</div>
+      </header>
+
+      <div style="margin-top:12px" class="big-counter center">
+        <div class="muted">RESOURCE</div>
+        <div id="gems" class="value">0</div>
+        <div id="resourceName" style="font-size:13px;color:var(--muted);margin-top:4px">Gems</div>
+        <div class="meta" style="width:100%">
+          <div class="item">GPC: <span id="gpc">1</span></div>
+          <div class="item">GPS: <span id="gps">0</span></div>
+        </div>
+      </div>
+
+      <div class="center" style="margin-top:12px">
+        <div id="gemBtn" class="gem" title="Click!">
+          <svg width="110" height="110" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L2 8l10 14 10-14L12 2z" fill="rgba(255,255,255,0.06)"/>
+            <path d="M12 3.5L19.5 8 12 20.5 4.5 8 12 3.5z" fill="rgba(255,255,255,0.9)"/>
+          </svg>
+        </div>
+        <div class="click-text" id="clickText">+1 gem per click</div>
+
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <button id="saveBtn" class="btn ghost small">Save</button>
+          <button id="resetBtn" class="btn ghost small">Hard Reset</button>
+        </div>
+
+        <div style="margin-top:12px;width:100%" class="card">
+          <div class="row"><div>Rebirths</div><div id="rebirthCount">0</div></div>
+          <div class="row"><div>Prestige</div><div id="prestigeCount">0</div></div>
+          <div class="row"><div>Ascend</div><div id="ascendCount">0</div></div>
+          <div class="row"><div>Big Bang</div><div id="bigBangState">Inactive</div></div>
+          <div class="row"><div>Total Multiplier</div><div id="multiplier">x1</div></div>
+
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+            <div>
+              <div style="font-size:13px;margin-bottom:6px">Rebirth:</div>
+              <div class="controls">
+                <button class="btn small" data-rebirth="1">×1</button>
+                <button class="btn small" data-rebirth="5">×5</button>
+                <button class="btn small" data-rebirth="10">×10</button>
+                <button class="btn small" data-rebirth="50">×50</button>
+                <button class="btn small" data-rebirth="100">×100</button>
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size:13px;margin-bottom:6px">Prestige:</div>
+              <div class="controls">
+                <button class="btn small" data-prestige="1">×1</button>
+                <button class="btn small" data-prestige="5">×5</button>
+                <button class="btn small" data-prestige="10">×10</button>
+                <button class="btn small" data-prestige="50">×50</button>
+                <button class="btn small" data-prestige="100">×100</button>
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size:13px;margin-bottom:6px">Ascend:</div>
+              <div class="controls">
+                <button class="btn small" data-ascend="1">×1</button>
+                <button class="btn small" data-ascend="5">×5</button>
+                <button class="btn small" data-ascend="10">×10</button>
+                <button class="btn small" data-ascend="50">×50</button>
+                <button class="btn small" data-ascend="100">×100</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button id="bigBangBtn" class="btn ghost small">Activate Big Bang (cost: 1000 Ascends)</button>
+            <div class="muted">Big Bang makes your resource a Ruby and multiplies everything ×10; it also increases rebirth/prestige/ascend multipliers.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">Upgrades & Generators</h3>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div class="muted">Hover an upgrade to see what it does. Click to buy (cost scales).</div>
+        <div class="muted">Owned: <span id="ownedUpgrades">0</span>/20</div>
+      </div>
+
+      <div id="upgrades" class="upgrades-grid"></div>
+
+      <div style="margin-top:12px" class="card">
+        <div style="font-weight:700;margin-bottom:8px">Stats & Actions</div>
+        <div class="row"><div>Resource (total)</div><div id="totalGems">0</div></div>
+        <div class="row"><div>Gems per click (base)</div><div id="baseClick">1</div></div>
+        <div class="row"><div>Gems per second (base)</div><div id="baseGPS">0</div></div>
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+          <button id="exportBtn" class="btn ghost small">Export Save</button>
+          <button id="importBtn" class="btn ghost small">Import Save</button>
+        </div>
+      </div>
+
+      <footer>
+        Tip: Use batch rebirths/prestiges/ascends to climb faster. Big Bang is an endgame prestige that dramatically upgrades multipliers.
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    // --------------------
+    // Game state
+    // --------------------
+    const state = {
+      resource: 0, // gems or rubies depending on bigBang
+      totalResource: 0,
+      baseClick: 1,
+      baseGPS: 0,
+      upgrades: [],
+      rebirths: 0,
+      prestige: 0,
+      ascend: 0,
+      rebirthCost: 1000,
+      bigBang: false,
+      lastTick: Date.now()
+    };
+
+    // Base multipliers (user asked):
+    const BASE = { rebirthFactor: 2, prestigeFactor: 100, ascendFactor: 10000 };
+    const BIGBANG = { globalMultiplier: 10, rebirthFactor: 20, prestigeFactor: 2000, ascendFactor: 100000 };
+
+    // --------------------
+    // Utilities
+    // --------------------
+    function fmt(n){ if(!isFinite(n)) return '0'; if(n < 1000) return Math.floor(n).toString(); const exp = Math.floor(Math.log10(Math.abs(n))/3); const suffix = ['k','M','B','T','Qa','Qi','Sx','Sp','Oc','No'][exp-1] || ('e'+(exp*3)); return (n / Math.pow(1000,exp)).toFixed(2) + suffix; }
+    function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+
+    // --------------------
+    // Upgrades: 20 items (10 click, 10 gps) scaled stronger for better GPS
+    // --------------------
+    function makeUpgrades(){
+      const ups=[];
+      for(let i=1;i<=10;i++){ ups.push({ id:`click${i}`, name:`Click Upgrade ${i}`, cost: Math.round(20 * Math.pow(3.2, i-1)), owned:0, type:'click', value: Math.round(1 * Math.pow(2.2, i-1)) }); }
+      for(let i=1;i<=10;i++){ ups.push({ id:`gps${i}`, name:`Miner ${i}`, cost: Math.round(50 * Math.pow(3.0, i-1)), owned:0, type:'gps', value: Number((0.5 * Math.pow(2.0, i-1)).toFixed(3)) }); }
+      return ups;
+    }
+
+    state.upgrades = makeUpgrades();
+
+    // --------------------
+    // DOM refs
+    // --------------------
+    const gemsEl = document.getElementById('gems');
+    const resourceNameEl = document.getElementById('resourceName');
+    const gpcEl = document.getElementById('gpc');
+    const gpsEl = document.getElementById('gps');
+    const gemBtn = document.getElementById('gemBtn');
+    const clickText = document.getElementById('clickText');
+    const upgradesDiv = document.getElementById('upgrades');
+    const rebirthCountEl = document.getElementById('rebirthCount');
+    const prestigeCountEl = document.getElementById('prestigeCount');
+    const ascendCountEl = document.getElementById('ascendCount');
+    const multiplierEl = document.getElementById('multiplier');
+    const ownedUpgradesEl = document.getElementById('ownedUpgrades');
+    const baseClickEl = document.getElementById('baseClick');
+    const baseGPSEl = document.getElementById('baseGPS');
+    const totalGemsEl = document.getElementById('totalGems');
+    const bigBangStateEl = document.getElementById('bigBangState');
+    const bigBangBtn = document.getElementById('bigBangBtn');
+
+    // --------------------
+    // Derived calculations
+    // --------------------
+    function calcMultipliers(){
+      const rebFactor = state.bigBang ? BIGBANG.rebirthFactor : BASE.rebirthFactor;
+      const presFactor = state.bigBang ? BIGBANG.prestigeFactor : BASE.prestigeFactor;
+      const ascFactor = state.bigBang ? BIGBANG.ascendFactor : BASE.ascendFactor;
+      let mult = Math.pow(rebFactor, state.rebirths) * Math.pow(presFactor, state.prestige) * Math.pow(ascFactor, state.ascend);
+      if(state.bigBang) mult *= BIGBANG.globalMultiplier;
+      return {mult, rebFactor, presFactor, ascFactor};
+    }
+
+    function calcDerived(){
+      let click = state.baseClick; let gps = 0;
+      state.upgrades.forEach(u=>{ if(u.owned>0){ if(u.type==='click') click += u.value * u.owned; else gps += u.value * u.owned; } });
+      const {mult} = calcMultipliers();
+      state.currentGPC = click * mult; state.currentGPS = gps * mult;
+      resourceNameEl.textContent = state.bigBang ? 'Rubies' : 'Gems';
+      gpcEl.textContent = fmt(state.currentGPC); gpsEl.textContent = fmt(state.currentGPS);
+      multiplierEl.textContent = 'x' + fmt(mult);
+      baseClickEl.textContent = state.baseClick; baseGPSEl.textContent = Math.round((gps+Number.EPSILON)*1000)/1000;
+      rebirthCountEl.textContent = state.rebirths; prestigeCountEl.textContent = state.prestige; ascendCountEl.textContent = state.ascend;
+      bigBangStateEl.textContent = state.bigBang ? 'ACTIVE' : 'Inactive';
+    }
+
+    // --------------------
+    // Render upgrades
+    // --------------------
+    function renderUpgrades(){
+      upgradesDiv.innerHTML = '';
+      state.upgrades.forEach((u,idx)=>{
+        const div = document.createElement('div');
+        const affordable = state.resource >= u.cost;
+        div.className = 'upgrade' + (affordable ? '' : ' disabled');
+        const title = document.createElement('div'); title.className='title'; title.textContent=u.name;
+        const cost = document.createElement('div'); cost.className='cost'; cost.textContent='Cost: '+fmt(u.cost)+' • Owned: '+u.owned;
+        const tip = document.createElement('div'); tip.className='hover-tip'; tip.textContent = u.type === 'click' ? `+${u.value} per click` : `+${u.value} per second`;
+        div.appendChild(title); div.appendChild(cost); div.appendChild(tip);
+        div.addEventListener('click', ()=>{ buyUpgrade(idx); });
+        upgradesDiv.appendChild(div);
+      });
+      ownedUpgradesEl.textContent = state.upgrades.reduce((a,b)=>a+b.owned,0);
+    }
+
+    // --------------------
+    // Buy upgrade
+    // --------------------
+    function buyUpgrade(idx){ const u = state.upgrades[idx]; if(state.resource >= u.cost){ state.resource -= u.cost; u.owned += 1; u.cost = Math.round(u.cost * 1.6 + u.cost*0.12); renderAll(); } else flashBorder(); }
+    function flashBorder(){ const el = document.querySelector('.big-counter'); if(!el) return; el.style.boxShadow='0 0 0 3px rgba(255,80,80,0.15)'; setTimeout(()=>el.style.boxShadow='0 6px 24px rgba(2,6,23,0.6)',350); }
+
+    // --------------------
+    // Click handler
+    // --------------------
+    gemBtn.addEventListener('click', ()=>{ state.resource += state.currentGPC; state.totalResource += state.currentGPC; animateClick('+'+fmt(state.currentGPC)); renderAll(); });
+    function animateClick(text){ const v = document.createElement('div'); v.textContent = text; v.style.position='absolute'; v.style.left='50%'; v.style.top='50%'; v.style.transform='translate(-50%,-50%)'; v.style.pointerEvents='none'; v.style.fontWeight=700; v.style.fontSize='14px'; v.style.color='#dff9ff'; document.body.appendChild(v); const start = performance.now(); const dur=700; function frame(t){ const p=(t-start)/dur; if(p>=1){ v.remove(); return;} v.style.opacity=(1-p).toString(); v.style.transform=`translate(-50%,-${50 + p*80}px)`; requestAnimationFrame(frame); } requestAnimationFrame(frame); }
+
+    // --------------------
+    // Batch Rebirth / Prestige / Ascend
+    // --------------------
+    function doRebirths(count){ let performed=0; for(let i=0;i<count;i++){ if(state.resource >= state.rebirthCost){ state.resource = 0; state.totalResource = 0; state.rebirths += 1; state.rebirthCost = Math.round(state.rebirthCost * 1.45 + 500); performed++; } else break; } if(performed>0) renderAll(); if(performed===0) alert('Not enough resources to Rebirth. Need: '+fmt(state.rebirthCost)); }
+    function doPrestiges(count){ let performed=0; for(let i=0;i<count;i++){ if(state.rebirths >= 100){ state.prestige += 1; state.rebirths -= 100; state.resource = 0; state.totalResource = 0; state.rebirthCost = 1000; performed++; } else break; } if(performed>0) renderAll(); if(performed===0) alert('Not enough Rebirths to Prestige. Need: 100 per Prestige.'); }
+    function doAscends(count){ let performed=0; for(let i=0;i<count;i++){ if(state.prestige >= 100){ state.ascend += 1; state.prestige -= 100; state.rebirths = 0; state.resource = 0; state.totalResource = 0; state.rebirthCost = 1000; performed++; } else break; } if(performed>0) renderAll(); if(performed===0) alert('Not enough Prestige to Ascend. Need: 100 per Ascend.'); }
+
+    // --------------------
+    // Big Bang
+    // --------------------
+    function tryActivateBigBang(){ if(state.ascend < 1000){ alert('Big Bang requires 1000 Ascends.'); return; } if(confirm('Activate Big Bang? This will cost 1000 Ascends and turn your Gems into Rubies and greatly increase multipliers.')){ state.ascend -= 1000; state.bigBang = true; state.resource *= BIGBANG.globalMultiplier; state.totalResource *= BIGBANG.globalMultiplier; document.getElementById('gemBtn').classList.add('ruby'); renderAll(); alert('Big Bang activated! Your resource is now a Ruby and you gain massive multipliers.'); } }
+    bigBangBtn.addEventListener('click', tryActivateBigBang);
+
+    // --------------------
+    // Tick
+    // --------------------
+    function tick(){ const now = Date.now(); const dt=(now - state.lastTick)/1000; state.lastTick = now; state.resource += state.currentGPS * dt; state.totalResource += state.currentGPS * dt; renderAll(); }
+
+    // --------------------
+    // Save / Load
+    // --------------------
+    function save(){ const copy = JSON.parse(JSON.stringify(state)); localStorage.setItem('gemclicker_save_v2', JSON.stringify(copy)); }
+    function load(){ const raw = localStorage.getItem('gemclicker_save_v2'); if(!raw) return; try{ const s = JSON.parse(raw); Object.assign(state,s); const fresh = makeUpgrades(); fresh.forEach((u,i)=>{ if(state.upgrades[i]){ u.owned = state.upgrades[i].owned || 0; u.cost = state.upgrades[i].cost || u.cost; } }); state.upgrades = fresh; }catch(e){ console.warn('Load failed',e); } }
+
+    document.getElementById('saveBtn').addEventListener('click', ()=>{ save(); alert('Saved'); });
+    document.getElementById('resetBtn').addEventListener('click', ()=>{ if(confirm('Hard reset and wipe save?')){ localStorage.removeItem('gemclicker_save_v2'); location.reload(); } });
+    document.getElementById('exportBtn').addEventListener('click', ()=>{ const data = localStorage.getItem('gemclicker_save_v2'); if(!data){ alert('No save to export'); return;} const blob=new Blob([data],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='gemclicker-save.json'; a.click(); URL.revokeObjectURL(url); });
+    document.getElementById('importBtn').addEventListener('click', ()=>{ const text = prompt('Paste save JSON here:'); if(!text) return; try{ JSON.parse(text); localStorage.setItem('gemclicker_save_v2', text); load(); renderAll(); alert('Imported'); } catch(e){ alert('Invalid JSON'); } });
+
+    // --------------------
+    // Render all
+    // --------------------
+    function renderAll(){ calcDerived(); renderUpgrades(); updateUI(); }
+    function updateUI(){ gpcEl.textContent = fmt(state.currentGPC); gpsEl.textContent = fmt(state.currentGPS); gemsEl.textContent = fmt(state.resource); totalGemsEl.textContent = fmt(state.totalResource); clickText.textContent = `+${fmt(state.currentGPC)} per click`; resourceNameEl.textContent = state.bigBang ? 'Rubies' : 'Gems'; }
+
+    // --------------------
+    // Attach batch buttons
+    // --------------------
+    document.querySelectorAll('[data-rebirth]').forEach(btn=>{ btn.addEventListener('click', ()=>{ const n=Number(btn.dataset.rebirth); doRebirths(n); }); });
+    document.querySelectorAll('[data-prestige]').forEach(btn=>{ btn.addEventListener('click', ()=>{ const n=Number(btn.dataset.prestige); doPrestiges(n); }); });
+    document.querySelectorAll('[data-ascend]').forEach(btn=>{ btn.addEventListener('click', ()=>{ const n=Number(btn.dataset.ascend); doAscends(n); }); });
+
+    // --------------------
+    // Keyboard shortcuts
+    // --------------------
+    document.addEventListener('keydown',(e)=>{ if(e.key===' '){ gemBtn.click(); e.preventDefault(); } if(e.key==='r'){ doRebirths(1); } if(e.key==='p'){ doPrestiges(1); } if(e.key==='a'){ doAscends(1); } });
+
+    // --------------------
+    // Init
+    // --------------------
+    load(); calcDerived(); renderUpgrades(); renderAll(); state.lastTick = Date.now(); setInterval(tick, 250);
+
+    if(!localStorage.getItem('gemclicker_save_v2')){ setTimeout(()=>{ alert('Welcome to Gem Clicker — Big Bang Edition! Click to earn. Rebirth doubles base (or ×20 after Big Bang). Reach 100 Rebirths to Prestige (×100 normally), 100 Prestige to Ascend (×10,000 normally). Use batch buttons for 1/5/10/50/100 operations. Big Bang costs 1000 Ascends and multiplies everything ×10 and upgrades rebirth/prestige/ascend factors.'); },400); }
+
+    // Autosave every 10s
+    setInterval(save,10000);
+  </script>
+</body>
+</html>
